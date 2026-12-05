@@ -1,40 +1,56 @@
+#include "arena.h"
+#include "dict.h"
 #include "http.h"
 #include "server.h"
 #include <stdio.h>
+#include <string.h>
 
 Response *test_handler(Request *request) {
-	printf("Hello from handler\n");
-	fflush(stdout);
+  printf("Hello from handler\n");
+  fflush(stdout);
 
-	return NULL;
+  return NULL;
 }
 
 Response *test_hello(Request *request) {
-	printf("HELLO YOLOO\n");
-	fflush(stdout);
+  printf("HELLO YOLOO\n");
+  fflush(stdout);
 
-	return NULL;
+  return NULL;
 }
 
 int main() {
-	HttpServer *server = createServer("127.0.0.1", 8082);
-	if (server == NULL) {
-		fprintf(stderr, "Failed to create server\n");
-		return 1;
-	}
+  MemoryArena *arena = createArena(MiB(2));
 
-	Router *router = createRouter();
-	if (router == NULL) {
-		fprintf(stderr, "Failed to create router\n");
-		return 1;
-	}
+  Dict *dict = createDict(arena, 30);
 
-	registerRoute(router, POST, "/test", test_handler);
-	registerRoute(router, GET, "/hello", test_hello);
-	setRouter(server, router);
+  dictInsert(dict, "test", 4, "test");
+  dictInsert(dict, "testing", 4, "test");
 
-	serve(server);
+  dictPrint(dict);
+  dictDelete(dict, "tset");
+  dictPrint(dict);
 
-	freeServer(server);
-	return 0;
+	char *value = dictGet(dict, "testing");
+	printf("Value: %s\n", value);
+  // HttpServer *server = createServer("127.0.0.1", 8082);
+  // if (server == NULL) {
+  // 	fprintf(stderr, "Failed to create server\n");
+  // 	return 1;
+  // }
+  //
+  // Router *router = createRouter();
+  // if (router == NULL) {
+  // 	fprintf(stderr, "Failed to create router\n");
+  // 	return 1;
+  // }
+  //
+  // registerRoute(router, POST, "/test", test_handler);
+  // registerRoute(router, GET, "/hello", test_hello);
+  // setRouter(server, router);
+  //
+  // serve(server);
+  //
+  // freeServer(server);
+  // return 0;
 }
