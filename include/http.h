@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arena.h"
+#include "dict.h"
 #include "status.h"
 #include "stream.h"
 
@@ -21,13 +22,11 @@ typedef enum {
 
 extern char *methods[];
 
-typedef struct Header Header;
-
 typedef struct Response {
   char *version;
   HttpStatus status;
 
-  Header *header;
+  Dict *header;
 
   char *body;
 } Response;
@@ -37,15 +36,10 @@ typedef struct {
   char *uri;
   char *version;
 
-  Header *header;
+  Dict *header;
 
   char *body;
 } Request;
-
-Header *createHeader(MemoryArena *arena, char *name, char *value);
-char *getHeaderValue(Header *head, char *name);
-
-void addHeader(Header *head, Header *header);
 
 Request *readRequest(MemoryArena *arena, Stream *stream);
 Response *createResponse(MemoryArena *arena);

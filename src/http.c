@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -10,6 +11,7 @@
 
 #include "arena.h"
 #include "http.h"
+#include "dict.h"
 #include "stream.h"
 
 #define BUFF_SIZE 8192
@@ -17,109 +19,17 @@
 char *methods[] = {"GET",  "POST",    "PUT",     "PATCH", "DELETE",
                    "HEAD", "OPTIONS", "CONNECT", "TRACE", "QUERY"};
 
-struct Header {
-  char *name;
-  char *value;
-
-  Header *next;
-  Header *prev;
-};
-
-bool isCRLFLine(char *line);
-void printHeader(Header *header);
 int parseRequestLine(MemoryArena *arena, Stream *stream, Request *request);
-int parseHeaderLine(MemoryArena *arena, Stream *stream, Header *header,
-                    char line[BUFF_SIZE]);
+int parseHeaderLine(MemoryArena *arena, Stream *stream, Dict *header);
 
-Header *readHeader(MemoryArena *arena, Stream *stream);
+void readHeader(MemoryArena *arena, Stream *stream, Dict *header);
+
 HttpMethod getMethod(char *method);
 
-Header *createHeader(MemoryArena *arena, char *name, char *value) {
-  Header *header = (Header *)arenaPush(arena, sizeof(Header), false);
-  if (header == NULL) {
-    return NULL;
-  }
-
-  if (name == NULL && value == NULL) {
-    return header;
-  }
-
-  header->name = arenaStrdup(arena, name);
-  if (header->name == NULL) {
-    return NULL;
-  }
-
-  header->value = arenaStrdup(arena, value);
-  if (header->value == NULL) {
-    return NULL;
-  }
-
-  header->next = NULL;
-  header->prev = NULL;
-
-  return header;
-}
-
-void addHeader(Header *head, Header *header) {
-  if (head == NULL || header == NULL) {
-    return;
-  }
-
-  Header *ptr = head;
-  while (ptr->next != NULL) {
-    ptr = ptr->next;
-  }
-
-  ptr->next = header;
-}
-
-void freeHeader(Header *head) {
-  Header *ptr = head;
-
-  while (ptr != NULL) {
-    Header *next = ptr->next;
-
-    if (ptr->name != NULL) {
-      free(ptr->name);
-    }
-
-    if (ptr->value != NULL) {
-      free(ptr->value);
-    }
-
-    free(ptr);
-
-    ptr = next;
-  }
-}
-
-Header *readHeader(MemoryArena *arena, Stream *stream) {
-  Header *head = createHeader(arena, NULL, NULL);
-
-  char line[BUFF_SIZE];
-  int ok = parseHeaderLine(arena, stream, head, line);
-
-  if (ok != 0) {
-    return NULL;
-  }
-
-  while (true) {
-    Header *header = createHeader(arena, NULL, NULL);
-
-    ok = parseHeaderLine(arena, stream, header, line);
-
-    if (ok != 0) {
-      break;
-    }
-
-    addHeader(head, header);
-  }
-
-  return head;
-}
 
 Request *readRequest(MemoryArena *arena, Stream *stream) {
   Request *request = (Request *)arenaPush(arena, sizeof(Request), false);
+	request->header = createDict(arena, 100);
   if (request == NULL) {
     fprintf(stderr, "ERROR(readRequest): cannot alocate request\n");
     return NULL;
@@ -133,10 +43,10 @@ Request *readRequest(MemoryArena *arena, Stream *stream) {
     return NULL;
   }
 
-  request->header = readHeader(arena, stream);
+	readHeader(arena, stream, request->header);
 
   char *endptr;
-  char *value = getHeaderValue(request->header, "content-length");
+  char *value = dictGet(request->header, "content-length");
   if (value == NULL) {
     return request;
   }
@@ -145,18 +55,22 @@ Request *readRequest(MemoryArena *arena, Stream *stream) {
 
   contentLength = strtol(value, &endptr, 10);
   if (endptr == value) {
-    fprintf(stderr, "ERROR(Stream): while converting the str to long.\n");
+    fprintf(stderr, "ERROR(readRequest): while converting the str to long.\n");
     return NULL;
   }
 
   request->body =
       (char *)arenaPush(arena, sizeof(char) * (contentLength + 1), false);
+	if (!request->body) {
+		fprintf(stderr, "ERROR(readRequest): while alocating body.\n");
+		return NULL;
+	}
 
   StreamStatus st;
   size_t readed = readFromStream(stream, request->body, contentLength, &st);
 
   if (st != STREAM_OK) {
-    fprintf(stderr, "ERROR(Stream): while reading the body.\n");
+    fprintf(stderr, "ERROR(readRequest): while reading the body.\n");
   }
 
   return request;
@@ -213,77 +127,55 @@ HttpMethod getMethod(char *method) {
   return -1;
 }
 
-int parseHeaderLine(MemoryArena *arena, Stream *stream, Header *header,
-                    char line[BUFF_SIZE]) {
-  if (consumeLine(stream, line, BUFF_SIZE) != STREAM_OK) {
-    fprintf(stderr, "ERROR: consumeLine\n");
-    return -1;
-  }
 
-  if (isCRLFLine(line)) {
-    fprintf(stderr, "WARNING: CRLF encountered. \n");
-    return 1;
-  }
+int parseHeaderLine(MemoryArena *arena, Stream *stream, Dict *header) {
+	char buff[BUFF_SIZE];
 
-  char *name = line;
-  char *value = strchr(name, ' ');
+	StreamStatus status = consumeLine(stream, buff, BUFF_SIZE);
 
-  if (value == NULL) {
-    fprintf(stderr, "ERROR: get pointer\n");
-    return -1;
-  }
+	if (status != STREAM_OK) {
+		return status;
+	}
 
-  *value++ = '\0';
+	char *key = buff;
+	char *value = strchr(buff, ' ');
+	if (!value) {
+		return -1;
+	}
 
-  // strip the CRLF
-  value[strlen(value) - 2] = '\0';
+	*value++ = '\0';
 
-  name[strlen(name) - 1] = '\0';
+	value[strlen(value) - 2] = '\0';
 
-  header->name = arenaStrdup(arena, name);
-  header->value = arenaStrdup(arena, value);
+	key[strlen(key) - 1] = '\0';
 
-  return 0;
+	for (size_t i = 0; key[i] != '\0'; ++i) {
+		key[i] = tolower(key[i]);
+	}
+
+	dictInsert(header, key, strlen(value), value);
+
+	return 0;
 }
 
 void printRequest(Request *request) {
   fprintf(stderr, "Request: \n");
-  fprintf(stderr, "\turi: %s\n", request->uri);
-  fprintf(stderr, "\tversion: %s\n", request->version);
+  fprintf(stderr, "\tUri: %s\n", request->uri);
+  fprintf(stderr, "\tVersion: %s\n", request->version);
 
-  printHeader(request->header);
+	dictPrint(request->header);
 
-  fprintf(stderr, "\tbody: %s\n", request->body);
+  fprintf(stderr, "\tBody: %s\n", request->body);
 }
 
-void printHeader(Header *header) {
-  fprintf(stderr, "\tHeader: \n");
+void readHeader(MemoryArena *arena, Stream *stream, Dict *header) {
+	int status;
 
-  Header *ptr = header;
-  while (ptr != NULL) {
-    fprintf(stderr, "\t\t%s: %s\n", ptr->name, ptr->value);
-    ptr = ptr->next;
-  }
-}
+	while (true) {
+		status = parseHeaderLine(arena, stream, header);
 
-bool isCRLFLine(char *line) {
-  if (line[0] == '\r' && line[1] == '\n') {
-    return true;
-  }
-
-  return false;
-}
-
-char *getHeaderValue(Header *head, char *name) {
-  Header *ptr = head;
-
-  while (ptr != NULL) {
-    if (strcasecmp(ptr->name, name) == 0) {
-      return ptr->value;
-    }
-
-    ptr = ptr->next;
-  }
-
-  return NULL;
+		if (status != 0) {
+			break;
+		}
+	}
 }
