@@ -20,37 +20,37 @@ Response *test_hello(Request *request) {
 }
 
 int main() {
-  MemoryArena *arena = createArena(MiB(2));
+	//  MemoryArena *arena = createArena(MiB(2));
+	//
+	//  Dict *dict = createDict(arena, 30);
+	//
+	//  dictInsert(dict, "test", 4, "test");
+	//  dictInsert(dict, "testing", 4, "test");
+	//
+	//  dictPrint(dict);
+	//  dictDelete(dict, "tset");
+	//  dictPrint(dict);
+	//
+	// char *value = dictGet(dict, "testing");
+	// printf("Value: %s\n", value);
+  HttpServer *server = createServer("127.0.0.1", 8082);
+  if (server == NULL) {
+  	fprintf(stderr, "Failed to create server\n");
+  	return 1;
+  }
 
-  Dict *dict = createDict(arena, 30);
+  Router *router = createRouter();
+  if (router == NULL) {
+  	fprintf(stderr, "Failed to create router\n");
+  	return 1;
+  }
 
-  dictInsert(dict, "test", 4, "test");
-  dictInsert(dict, "testing", 4, "test");
+  registerRoute(router, POST, "/test", test_handler);
+  registerRoute(router, GET, "/hello", test_hello);
+  setRouter(server, router);
 
-  dictPrint(dict);
-  dictDelete(dict, "tset");
-  dictPrint(dict);
+  serve(server);
 
-	char *value = dictGet(dict, "testing");
-	printf("Value: %s\n", value);
-  // HttpServer *server = createServer("127.0.0.1", 8082);
-  // if (server == NULL) {
-  // 	fprintf(stderr, "Failed to create server\n");
-  // 	return 1;
-  // }
-  //
-  // Router *router = createRouter();
-  // if (router == NULL) {
-  // 	fprintf(stderr, "Failed to create router\n");
-  // 	return 1;
-  // }
-  //
-  // registerRoute(router, POST, "/test", test_handler);
-  // registerRoute(router, GET, "/hello", test_hello);
-  // setRouter(server, router);
-  //
-  // serve(server);
-  //
-  // freeServer(server);
-  // return 0;
+  freeServer(server);
+  return 0;
 }
