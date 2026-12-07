@@ -1,6 +1,6 @@
 #pragma once
 
-#include "arena.h"
+#include "core/arena.h"
 
 typedef struct Dict Dict;
 

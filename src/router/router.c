@@ -1,8 +1,11 @@
-#include "router.h"
-#include "http.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "router/router.h"
+#include "http/request.h"
+#include "http/response.h"
+#include "http/http.h"
 
 struct Router {
   Route *routes;

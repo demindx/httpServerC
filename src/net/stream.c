@@ -10,10 +10,11 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 
-#include "stream.h"
-#include "arena.h"
+#include "net/stream.h"
+#include "core/arena.h"
 
 #define BUFF_SIZE 8192
+
 
 struct Stream {
   int fd;

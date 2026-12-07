@@ -1,9 +1,3 @@
-#include "server.h"
-#include "arena.h"
-#include "http.h"
-#include "router.h"
-#include "stream.h"
-
 #include <assert.h>
 #include <pthread.h>
 #include <signal.h>
@@ -16,6 +10,12 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+
+#include "net/server.h"
+#include "core/arena.h"
+#include "router/router.h"
+#include "net/stream.h"
+#include "http/parser.h"
 
 #define BUFF_SIZE 8192
 
@@ -35,6 +35,10 @@ sig_atomic_t shouldRun = 1;
 
 
 void sigHandler(int signal) {
+	if (signal != SIGINT) {
+		return;
+	}
+
 	fprintf(stderr, "SIGINT Encountered stoping server.\n");
 	if (shouldRun) {
 		shouldRun = 0;

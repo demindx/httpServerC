@@ -1,7 +1,7 @@
-#include "arena.h"
-#include "dict.h"
-#include "http.h"
-#include "server.h"
+#include "core/arena.h"
+#include "core/dict.h"
+#include "http/http.h"
+#include "net/server.h"
 #include <stdio.h>
 #include <string.h>
 

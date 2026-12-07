@@ -1,5 +1,7 @@
 #pragma once
-#include "http.h"
+#include "http/http.h"
+#include "http/response.h"
+#include "http/request.h"
 
 typedef struct Router Router;
 
