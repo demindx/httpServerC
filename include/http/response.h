@@ -1,6 +1,7 @@
 #pragma once
 
-#include "status.h"
+#include "http/status.h"
+#include "core/dict.h"
 
 typedef struct {
   char *version;
