@@ -1,5 +1,5 @@
-#include "router.h"
-#include "http.h"
+#include "router/router.h"
+#include "http/http.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

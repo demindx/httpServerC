@@ -1,8 +1,8 @@
-#include "server.h"
-#include "arena.h"
-#include "http.h"
-#include "router.h"
-#include "stream.h"
+#include "net/server.h"
+#include "core/arena.h"
+#include "http/http.h"
+#include "router/router.h"
+#include "net/stream.h"
 
 #include <assert.h>
 #include <pthread.h>

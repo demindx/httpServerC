@@ -9,10 +9,10 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "arena.h"
-#include "http.h"
-#include "dict.h"
-#include "stream.h"
+#include "core/arena.h"
+#include "http/http.h"
+#include "core/dict.h"
+#include "net/stream.h"
 
 #define BUFF_SIZE 8192
 

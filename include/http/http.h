@@ -1,9 +1,9 @@
 #pragma once
 
-#include "arena.h"
-#include "dict.h"
+#include "core/arena.h"
+#include "core/dict.h"
 #include "status.h"
-#include "stream.h"
+#include "net/stream.h"
 
 #define METHODS_LENGTH 10
 

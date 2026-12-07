@@ -1,5 +1,5 @@
-#include "dict.h"
-#include "arena.h"
+#include "core/dict.h"
+#include "core/arena.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
