@@ -2,24 +2,127 @@
   {
     "arguments": [
       "/usr/bin/clang",
-      "-ggdb",
+      "-Iinclude",
       "-std=c23",
-      "-Iinclude/",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
       "-c",
       "-o",
-      "build/http.o",
-      "src/http.c"
+      "build/router/router.o",
+      "src/router/router.c"
     ],
     "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/http.c",
-    "output": "/home/demindx/Documents/httpServerC/build/http.o"
+    "file": "/home/demindx/Documents/httpServerC/src/router/router.c",
+    "output": "/home/demindx/Documents/httpServerC/build/router/router.o"
   },
   {
     "arguments": [
       "/usr/bin/clang",
-      "-ggdb",
+      "-Iinclude",
       "-std=c23",
-      "-Iinclude/",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
+      "-c",
+      "-o",
+      "build/http/http.o",
+      "src/http/http.c"
+    ],
+    "directory": "/home/demindx/Documents/httpServerC",
+    "file": "/home/demindx/Documents/httpServerC/src/http/http.c",
+    "output": "/home/demindx/Documents/httpServerC/build/http/http.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-Iinclude",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
+      "-c",
+      "-o",
+      "build/net/server.o",
+      "src/net/server.c"
+    ],
+    "directory": "/home/demindx/Documents/httpServerC",
+    "file": "/home/demindx/Documents/httpServerC/src/net/server.c",
+    "output": "/home/demindx/Documents/httpServerC/build/net/server.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-Iinclude",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
+      "-c",
+      "-o",
+      "build/net/stream.o",
+      "src/net/stream.c"
+    ],
+    "directory": "/home/demindx/Documents/httpServerC",
+    "file": "/home/demindx/Documents/httpServerC/src/net/stream.c",
+    "output": "/home/demindx/Documents/httpServerC/build/net/stream.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-Iinclude",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
+      "-c",
+      "-o",
+      "build/core/arena.o",
+      "src/core/arena.c"
+    ],
+    "directory": "/home/demindx/Documents/httpServerC",
+    "file": "/home/demindx/Documents/httpServerC/src/core/arena.c",
+    "output": "/home/demindx/Documents/httpServerC/build/core/arena.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-Iinclude",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
+      "-c",
+      "-o",
+      "build/core/dict.o",
+      "src/core/dict.c"
+    ],
+    "directory": "/home/demindx/Documents/httpServerC",
+    "file": "/home/demindx/Documents/httpServerC/src/core/dict.c",
+    "output": "/home/demindx/Documents/httpServerC/build/core/dict.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-Iinclude",
+      "-std=c23",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-g",
+      "-pthread",
       "-c",
       "-o",
       "build/main.o",
@@ -28,80 +131,5 @@
     "directory": "/home/demindx/Documents/httpServerC",
     "file": "/home/demindx/Documents/httpServerC/src/main.c",
     "output": "/home/demindx/Documents/httpServerC/build/main.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/clang",
-      "-ggdb",
-      "-std=c23",
-      "-Iinclude/",
-      "-c",
-      "-o",
-      "build/router.o",
-      "src/router.c"
-    ],
-    "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/router.c",
-    "output": "/home/demindx/Documents/httpServerC/build/router.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/clang",
-      "-ggdb",
-      "-std=c23",
-      "-Iinclude/",
-      "-c",
-      "-o",
-      "build/server.o",
-      "src/server.c"
-    ],
-    "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/server.c",
-    "output": "/home/demindx/Documents/httpServerC/build/server.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/clang",
-      "-ggdb",
-      "-std=c23",
-      "-Iinclude/",
-      "-c",
-      "-o",
-      "build/stack.o",
-      "src/stack.c"
-    ],
-    "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/stack.c",
-    "output": "/home/demindx/Documents/httpServerC/build/stack.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/clang",
-      "-ggdb",
-      "-std=c23",
-      "-Iinclude/",
-      "-c",
-      "-o",
-      "build/stream.o",
-      "src/stream.c"
-    ],
-    "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/stream.c",
-    "output": "/home/demindx/Documents/httpServerC/build/stream.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/clang",
-      "-ggdb",
-      "-std=c23",
-      "-Iinclude/",
-      "-c",
-      "-o",
-      "build/worker.o",
-      "src/worker.c"
-    ],
-    "directory": "/home/demindx/Documents/httpServerC",
-    "file": "/home/demindx/Documents/httpServerC/src/worker.c",
-    "output": "/home/demindx/Documents/httpServerC/build/worker.o"
   }
 ]
