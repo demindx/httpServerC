@@ -13,6 +13,7 @@
 
 #include "net/server.h"
 #include "core/arena.h"
+#include "http/response.h"
 #include "router/router.h"
 #include "net/stream.h"
 #include "http/parser.h"
@@ -74,7 +75,9 @@ static void *handle(void *arg) {
     if (!request)
       continue;
 
-    callRouteHandler(request, params->server->router);
+    Response response = callRouteHandler(request, params->server->router);
+
+		fprintf(stderr, "[%02lx]: response: %s", pthread_self(), response.body);
 
     run = false;
   }

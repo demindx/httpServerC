@@ -14,14 +14,15 @@ struct Router {
 struct Route {
   HttpMethod method;
   char *uri;
-  Response *(*handler)(Request *);
+
+  Response (*handler)(Request *);
   struct Route *next;
 };
 
 Route *getRouteByUri(Router *router, char *uri);
 
 Route *createRoute(HttpMethod method, char *uri,
-                   Response *(*handler)(Request *)) {
+                   Response (*handler)(Request *)) {
   if (uri == NULL) {
     fprintf(stderr, "Incorrect uri\n");
     return NULL;
@@ -65,7 +66,7 @@ Router *createRouter() {
 }
 
 int registerRoute(Router *router, HttpMethod method, char *uri,
-                  Response *(*handler)(Request *)) {
+                  Response (*handler)(Request *)) {
   if (router == NULL) {
     fprintf(stderr, "Router cannot be NULL\n");
     return 0;
@@ -126,15 +127,15 @@ Route *getRouteByUri(Router *router, char *uri) {
   return NULL;
 }
 
-void callRouteHandler(Request *request, Router *router) {
+Response callRouteHandler(Request *request, Router *router) {
   Route *route = getRouteByUri(router, request->uri);
 
   fprintf(stderr, "Methods %d:%d\n", request->method, route->method);
 
   if (request->method != route->method) {
     fprintf(stderr, "ERROR: bad request method");
-    return;
+    return (Response){};
   }
 
-  route->handler(request);
+  return route->handler(request);
 }

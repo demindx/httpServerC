@@ -9,7 +9,7 @@ typedef struct Route Route;
 
 Router *createRouter();
 int registerRoute(Router *router, HttpMethod method, char *uri,
-                  Response *(*handler)(Request *));
+                  Response (*handler)(Request *));
 void freeRouter(Router *router);
 
-void callRouteHandler(Request *request, Router *router);
+Response callRouteHandler(Request *request, Router *router);

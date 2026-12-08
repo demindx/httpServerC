@@ -1,22 +1,30 @@
+#include "app/app.h"
 #include "core/arena.h"
 #include "core/dict.h"
 #include "http/http.h"
 #include "net/server.h"
+#include "http/status.h"
 #include <stdio.h>
 #include <string.h>
 
-Response *test_handler(Request *request) {
+Response test_handler(Request *request) {
   printf("Hello from handler\n");
   fflush(stdout);
 
-  return NULL;
+  return (Response){
+		.body = "TEST BODY!!!!",
+		.status = HTTP_OK_200,
+	};
 }
 
-Response *test_hello(Request *request) {
+Response test_hello(Request *request) {
   printf("HELLO YOLOO\n");
   fflush(stdout);
 
-  return NULL;
+  return (Response){
+		.body = "HELLO WORLD!!!!",
+		.status = HTTP_OK_200,
+	};
 }
 
 int main() {
@@ -33,11 +41,16 @@ int main() {
 	//
 	// char *value = dictGet(dict, "testing");
 	// printf("Value: %s\n", value);
-  HttpServer *server = createServer("127.0.0.1", 8082);
-  if (server == NULL) {
-  	fprintf(stderr, "Failed to create server\n");
-  	return 1;
-  }
+  // HttpServer *server = createServer("127.0.0.1", 8082);
+  // if (server == NULL) {
+  // 	fprintf(stderr, "Failed to create server\n");
+  // 	return 1;
+  // }
+	App *app = createApp("127.0.0.1", 8082);
+	if (!app) {
+		fprintf(stderr, "Failed to initialize app\n");
+		return -1;
+	}
 
   Router *router = createRouter();
   if (router == NULL) {
@@ -47,10 +60,12 @@ int main() {
 
   registerRoute(router, POST, "/test", test_handler);
   registerRoute(router, GET, "/hello", test_hello);
-  setRouter(server, router);
 
-  serve(server);
+	setAppRouter(app, router);
 
-  freeServer(server);
+	serveApp(app);
+
+	freeApp(app);
+
   return 0;
 }
