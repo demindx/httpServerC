@@ -1,174 +1,134 @@
 #include "core/dict.h"
 #include "core/arena.h"
+#include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-typedef struct d_node{
+#define FNV_OFFSET 14695981039346656037UL
+#define FNV_PRIME 1099511628211UL
+
+typedef struct DictEntry {
   char *key;
   void *value;
+} DictEntry;
 
-  struct d_node *next;
-
-} d_node;
-
-struct Dict {
-  size_t capacity;
-  size_t len;
+typedef struct DictOpaque {
+  DictEntry *entries;
 
   MemoryArena *arena;
 
-  d_node **buckets;
+  size_t capacity;
+  size_t len;
+} DictOpaque;
+
+struct NoCaseDict {
+  struct Dict;
 };
+static uint64_t hashKey(char *key);
 
-int hashFunction(size_t capacity, char *key);
+DictStatus dictInsert(Dict *self, char *key, char *value) {
+	DictOpaque *opaque = (DictOpaque *)self->opaqueData;
+  uint64_t hash = hashKey(key);
+  size_t index = (size_t)(hash & (uint64_t)(opaque->capacity - 1));
 
-Dict *createDict(MemoryArena *arena, size_t capacity) {
-  if (!arena) {
-    return NULL;
+  while (opaque->entries[index].key != NULL) {
+    if (strcmp(opaque->entries[index].key, key) == 0) {
+      opaque->entries[index].value = value;
+      return DICT_OK;
+    }
+
+    index++;
+
+    if (index > opaque->capacity) {
+      index = 0;
+    }
   }
 
-  Dict *dict = (Dict *)arenaPush(arena, sizeof(Dict), false);
+  DictEntry *entry = &opaque->entries[index];
 
+  entry->key = arenaStrdup(opaque->arena, key);
+  if (!entry->key) {
+    return DICT_ERROR;
+  }
+
+  entry->value = value;
+	opaque->len++;
+
+  return DICT_OK;
+}
+
+DictStatus noCaseDictInsert(Dict *self, char *key, char *value) {
+
+  return DICT_OK;
+}
+
+void *dictGet(Dict *self, char *key) { return NULL; }
+
+DictStatus dictDelete(Dict *self, char *key) { return DICT_OK; }
+
+static uint64_t hashKey(char *key) {
+  uint64_t hash = FNV_OFFSET;
+
+  for (const char *p = key; *p; ++p) {
+    hash ^= (uint64_t)(unsigned char)(*p);
+    hash *= FNV_PRIME;
+  }
+
+  return hash;
+}
+
+void dictPrint(Dict *self) {
+	DictOpaque *data = (DictOpaque *)self->opaqueData;
+  printf("Dict: \n");
+  for (size_t i = 0; i < data->capacity; ++i)
+    if (data->entries[i].key != NULL)
+      printf("\t%ld %s:%s\n", i, data->entries[i].key,
+             (char *)data->entries[i].value);
+}
+
+static DictVTable vtable = {.dictInsert = dictInsert,
+                            .dictGet = dictGet,
+                            .dictDelete = dictDelete,
+                            .dictPrint = dictPrint};
+
+static DictVTable noCaseDictVTable = {.dictInsert = noCaseDictInsert,
+                                      .dictGet = dictGet,
+                                      .dictDelete = dictDelete,
+                                      .dictPrint = dictPrint};
+
+NoCaseDict *createNoCaseDict(MemoryArena *arena, size_t capacity) {
+  Dict *dict = createDict(arena, capacity);
+  dict->vtable = &noCaseDictVTable;
+
+  return (NoCaseDict *)dict;
+}
+
+Dict *createDict(MemoryArena *arena, size_t capacity) {
+  Dict *dict = (Dict *)arenaPush(arena, sizeof(Dict), false);
   if (!dict) {
     return NULL;
   }
 
-  dict->arena = arena;
-  dict->capacity = capacity;
-  dict->len = 0;
-  dict->buckets =
-      (d_node **)arenaPush(arena, sizeof(d_node *) * capacity, false);
+	dict->opaqueData = arenaPush(arena, sizeof(DictOpaque), false);
+	if (!dict->opaqueData) {
+		arenaPop(arena, sizeof(Dict));
+		return NULL;
+	}
 
-  if (!dict->buckets) {
-    arenaPop(arena, sizeof(Dict));
+  dict->vtable = &vtable;
+
+  DictOpaque *opaque = (DictOpaque *)dict->opaqueData;
+
+  opaque->capacity = capacity;
+  opaque->len = 0;
+
+  opaque->arena = arena;
+
+  opaque->entries =
+      (DictEntry *)arenaPush(arena, sizeof(DictEntry) * capacity, false);
+  if (!opaque->entries) {
     return NULL;
   }
 
   return dict;
-}
-
-void dictInsert(Dict *dict, const char *key, size_t value_size, void *value) {
-  int index = hashFunction(dict->capacity, (char *)key);
-
-  d_node *bucket = dict->buckets[index];
-
-  while (bucket) {
-    if (strcmp(bucket->key, key) == 0) {
-      break;
-    }
-
-    if (!bucket->next) {
-      break;
-    }
-
-    bucket = bucket->next;
-  }
-
-  if (bucket && strcmp(bucket->key, key) != 0 && !bucket->next) {
-    bucket->next = (d_node *)arenaPush(dict->arena, sizeof(d_node), false);
-    if (!bucket->next) {
-      fprintf(stderr, "ERROR(Dict): while alocating bucket node\n");
-      exit(EXIT_FAILURE);
-    }
-    bucket = bucket->next;
-  } else if (!bucket) {
-    bucket = (d_node *)arenaPush(dict->arena, sizeof(d_node), false);
-    if (!bucket) {
-      fprintf(stderr, "ERROR(Dict): while alocating bucket node\n");
-      exit(EXIT_FAILURE);
-    }
-  }
-
-  if (!bucket->key) {
-    bucket->key = arenaStrdup(dict->arena, (char *)key);
-    if (!bucket->key) {
-      fprintf(stderr, "ERROR(Dict): while duplicating str\n");
-      exit(EXIT_FAILURE);
-    }
-
-    bucket->value = arenaPush(dict->arena, value_size, false);
-		memcpy(bucket->value, value, value_size);
-  } else {
-    memcpy(bucket->value, value, value_size);
-  }
-
-  if (!bucket->value) {
-    fprintf(stderr, "ERROR(Dict): while copy string\n");
-    exit(EXIT_FAILURE);
-  }
-
-  if (!dict->buckets[index]) {
-    dict->buckets[index] = bucket;
-  }
-}
-
-void dictDelete(Dict *dict, const char *key) {
-  int index = hashFunction(dict->capacity, (char *)key);
-
-  d_node *ptr = dict->buckets[index];
-
-  if (!ptr) {
-    fprintf(stderr, "ERROR(Dict): %s not in dict\n", key);
-  }
-
-  if (!ptr->next && strcmp(ptr->key, key) == 0) {
-    dict->buckets[index] = NULL;
-    return;
-  }
-
-  d_node *prev = NULL;
-
-  while (ptr->next) {
-    if (strcmp(ptr->key, key) == 0) {
-      prev->next = ptr->next;
-      return;
-    }
-
-    prev = ptr;
-    ptr = ptr->next;
-  }
-
-  fprintf(stderr, "ERROR(Dict): %s not in dict\n", key);
-}
-
-void *dictGet(Dict *dict, const char *key) {
-	d_node *ptr = dict->buckets[hashFunction(dict->capacity, (char *)key)];
-
-	while (ptr) {
-		if (strcmp(ptr->key, key) == 0) {
-			return ptr->value;
-		}
-
-		ptr = ptr->next;
-	}
-
-	fprintf(stderr, "ERROR(Dict): %s not in dict\n", key);
-
-	return NULL;
-}
-
-void dictPrint(Dict *dict) {
-  fprintf(stderr, "Dict: \n");
-  for (size_t i = 0; i < dict->capacity; ++i) {
-    if (dict->buckets[i] != NULL) {
-      d_node *ptr = dict->buckets[i];
-
-      while (ptr) {
-        fprintf(stderr, "\t%s:%s\n", ptr->key, (char *)ptr->value);
-
-        ptr = ptr->next;
-      }
-    }
-  }
-}
-
-int hashFunction(size_t capacity, char *key) {
-  int res = 0;
-
-  for (size_t i = 0; key[i] != '\0'; ++i) {
-    res += key[i];
-  }
-
-  return res % capacity;
 }

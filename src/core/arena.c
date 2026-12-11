@@ -1,48 +1,43 @@
 #include "core/arena.h"
-#include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define ARENA_HEADER_SIZE (sizeof(MemoryArena))
-#define ARENA_ALIGN_POW(n, p) (((n) + (p) - 1) & ~((p) - 1))
-#define ARENA_PAGESIZE (sizeof(void *))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define HEADER_SIZE (sizeof(MemoryArena))
+#define PAGE_SIZE (sizeof(void *))
+#define ALIGN_POW(n, p) (((n) + (p) - 1) & ~((p) - 1))
+#define MIN(a, b) ((a) > (b) ? (b) : (a))
 
 struct MemoryArena {
   size_t capacity;
   size_t pos;
 };
 
-MemoryArena *createArena(size_t size) {
-  size_t total_size = size + ARENA_HEADER_SIZE;
-  MemoryArena *arena = (MemoryArena *)malloc(total_size);
-
+MemoryArena *arenaCreate(size_t capacity) {
+  MemoryArena *arena = (MemoryArena *)malloc(HEADER_SIZE + capacity);
   if (!arena) {
     return NULL;
   }
 
-  arena->capacity = size;
-  arena->pos = ARENA_HEADER_SIZE;
+  arena->capacity = capacity;
+  arena->pos = HEADER_SIZE;
 
   return arena;
 }
 
 void *arenaPush(MemoryArena *arena, size_t size, bool non_zero) {
   if (!arena) {
-    fprintf(stderr, "ERROR(Arena): arena is NULL\n");
     return NULL;
   }
 
-  size_t aligned_pos = ARENA_ALIGN_POW(arena->pos, ARENA_PAGESIZE);
+  size_t aligned_pos = ALIGN_POW(arena->pos, PAGE_SIZE);
   size_t new_pos = aligned_pos + size;
 
   if (new_pos > arena->capacity) {
-    fprintf(stderr, "ERROR(Arena): size out of range\n");
     return NULL;
   }
 
   arena->pos = new_pos;
+
   void *out = (void *)arena + aligned_pos;
 
   if (!non_zero) {
@@ -54,37 +49,34 @@ void *arenaPush(MemoryArena *arena, size_t size, bool non_zero) {
 
 void arenaPop(MemoryArena *arena, size_t size) {
   if (!arena) {
-    fprintf(stderr, "ERROR(Arena): arena is NULL\n");
     return;
   }
 
-  arena->pos -= MIN(size, arena->pos - ARENA_HEADER_SIZE);
+  arena->pos -= MIN(size, arena->pos - HEADER_SIZE);
 }
+
 void arenaClear(MemoryArena *arena) {
   if (!arena) {
-    fprintf(stderr, "ERROR(Arena): arena is NULL\n");
     return;
   }
-
-  arena->pos = ARENA_HEADER_SIZE;
+  arena->pos = HEADER_SIZE;
 }
 
 void arenaFree(MemoryArena *arena) {
   if (!arena) {
-    fprintf(stderr, "ERROR(Arena): arena is NULL\n");
     return;
   }
 
   free(arena);
 }
 
-char *arenaStrdup(MemoryArena *arena, char *src){
-	size_t len = strlen(src) + 1;
-	char *copy = (char *)arenaPush(arena, len, false);
+char *arenaStrdup(MemoryArena *arena, char *string) {
+	size_t string_len = strlen(string) + 1;
+	char *str = (char *)arenaPush(arena, string_len, false);
 
-	if (copy != NULL) {
-		memcpy(copy, src, len);
+	if (str != NULL) {
+		memcpy(str, string, string_len);
 	}
 
-	return copy;
+	return str;
 }
