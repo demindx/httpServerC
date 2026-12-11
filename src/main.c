@@ -1,18 +1,24 @@
 #include "core/arena.h"
 #include "core/dict.h"
+#include <stdio.h>
+
+typedef struct TestStruct {
+  size_t t;
+  char *test;
+} TestStruct;
 
 int main(void) {
-	MemoryArena *arena = arenaCreate(MiB(2));
+  MemoryArena *arena = arenaCreate(MiB(2));
 
-	Dict *dict = createDict(arena, 128);
+  Dict *dict = createDict(arena, 128);
 
-	dict->vtable->dictInsert(dict, "test", "test");
-	dict->vtable->dictInsert(dict, "testing", "test");
-	dict->vtable->dictInsert(dict, "test1", "test");
+  dictInsert(dict, "test", &(TestStruct){.test = "Hello world", .t = 69});
+  dictInsert(dict, "testing", "test");
+  dictInsert(dict, "test1", "test");
 
-	dict->vtable->dictPrint(dict);
+  dictPrint(dict);
 
-	arenaFree(arena);
+  arenaFree(arena);
 
-	return 0;
+  return 0;
 }
